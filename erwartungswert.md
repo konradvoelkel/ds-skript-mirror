@@ -309,6 +309,8 @@ also als das Integral der Abbildung $X$ bezüglich des Maßes $P$.
 Dieses Integral (das Lebesgue-Integral bezüglich $P$) existiert im Allgemeinen nicht, d.h. es gibt Zufallsvariablen, für die sich kein Erwartungswert bestimmen lässt. Für diskretes $\Omega$ vereinfacht sich das Integral zur Summe $\sum_{\omega \in \Omega} X(\omega) P(\{\omega\})$ von oben, und hat $X$ eine Dichte $f$, so wird daraus das Integral $\int x f(x)\,dx$. Mit dieser allgemeinen Definition lassen sich die Rechenregeln unten für alle Zufallsvariablen auf einmal beweisen; das ist der Grund, warum sie in der Maßtheorie so gewählt wird.
 ::::
 
+### Gesetz der großen Zahlen
+
 Es gibt einen inneren Zusammenhang zwischen dem Erwartungswert und den Stichproben einer Zufallsvariable:
 
 :::{admonition} Satz
@@ -329,6 +331,8 @@ Wir wollen uns im Folgenden nicht mehr über Konvergenzbegriffe der Stochastik d
 
 Damit schließt sich der Kreis zum idealisierten Sample vom Anfang des Abschnitts: Dort haben wir so getan, als hielte sich eine Stichprobe exakt an die Wahrscheinlichkeiten, um überhaupt auf die Formel zu kommen. Das Gesetz der großen Zahlen sagt, dass echte Stichproben das für große $n$ beliebig gut tun — der Umweg war also keiner.
 
+
+### Rechenregeln für den Erwartungswert
 
 :::{admonition} Lemma
 **Rechenregeln für den Erwartungswert:**
