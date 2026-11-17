@@ -145,6 +145,17 @@ build-web:
     # build/ und config.json (Pipeline 185811). Begruendung im Skript.
     - python3 tools/install_template.py
     - uv run myst build --html
+    # Wache fuer das Theme-Layout: Alles nach dem Bau (head_meta.py, freshness.py,
+    # vendor_assets.py, die Hydrations-Pruefung) liest die Ausgabe von book-theme v1. Ein v2-Bau
+    # laeuft hier ohne Fehler durch und scheiterte am 2026-11-16 erst im pages-Job, drei
+    # Werkzeuge von der Ursache entfernt. Darum hier, wo die Ursache ist.
+    - |
+      if [ ! -s _build/html/config.json ] || [ ! -d _build/html/build ]; then
+        echo "FEHLER: _build/html hat nicht das Layout von book-theme v1 (config.json oder build/ fehlt)."
+        echo "        Das Theme kam nicht aus templates/site/book-theme.zip; siehe tools/install_template.py."
+        exit 1
+      fi
+      echo "ok: Theme-Layout v1 (config.json und build/ vorhanden)"
     # --- Gescheiterte Formeln zaehlen ---------------------------------------------------
     # Eine Formel, die KaTeX nicht uebersetzt, ist strukturell perfekt: ein span mit Text
     # darin, kein Fehlerstatus, nichts fehlt, und "myst build" sagt kein Wort. MyST rendert
