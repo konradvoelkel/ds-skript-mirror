@@ -140,6 +140,10 @@ build-web:
     # damit ein Datum behauptet, das ihr Quelltext nicht hergibt. Braucht die volle Historie,
     # siehe GIT_DEPTH.
     - uv run --with pyyaml python tools/freshness.py --stamp-source
+    # Das Site-Template kommt aus dem Repo (templates/site/book-theme.zip, v1.4.1), nicht von
+    # GitHub main: dort steht seit 2026-11-10 v2, und mystmd 1.11 baut damit eine Seite ohne
+    # build/ und config.json (Pipeline 185811). Begruendung im Skript.
+    - python3 tools/install_template.py
     - uv run myst build --html
     # --- Gescheiterte Formeln zaehlen ---------------------------------------------------
     # Eine Formel, die KaTeX nicht uebersetzt, ist strukturell perfekt: ein span mit Text
