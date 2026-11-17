@@ -532,9 +532,12 @@ def main() -> None:
             m_datum = re.search(
                 r'class="[^"]*myst-fm-date-string[^"]*"[^>]*>([^<]*)</time>', doc
             )
-            if m_datum and re.search(
-                r"\b(January|February|March|April|May|June|July|August|September|"
-                r"October|November|December)\b", m_datum.group(1)
+            # Verlangt wird die deutsche Form, nicht das Fehlen englischer Woerter: April,
+            # August, September und November schreiben sich in beiden Sprachen gleich, und die
+            # alte Suche nach englischen Monatsnamen hielt "16. November 2026" fuer englisch
+            # (Pipeline 185918, 2026-11-17). "November 16, 2026" faellt hier weiterhin durch.
+            if m_datum and not re.fullmatch(
+                rf"\d{{1,2}}\. ({'|'.join(MONATE)}) \d{{4}}", m_datum.group(1).strip()
             ):
                 sys.exit(f"FEHLER: {f} zeigt das Datum weiterhin englisch: "
                          f"{m_datum.group(1)!r}")
