@@ -140,22 +140,27 @@ build-web:
     # damit ein Datum behauptet, das ihr Quelltext nicht hergibt. Braucht die volle Historie,
     # siehe GIT_DEPTH.
     - uv run --with pyyaml python tools/freshness.py --stamp-source
-    # Das Site-Template kommt aus dem Repo (templates/site/book-theme.zip, v1.4.1), nicht von
-    # GitHub main: dort steht seit 2026-11-10 v2, und mystmd 1.11 baut damit eine Seite ohne
-    # build/ und config.json (Pipeline 185811). Begruendung im Skript.
+    # Das Site-Template kommt aus dem Repo (templates/site/book-theme.zip, 2.1.1), nicht von
+    # GitHub main: main wandert (am 2026-11-10 v1 -> v2), und ein unerwartetes Theme baute
+    # am 2026-11-16 "erfolgreich" ohne die Dateien, die die Werkzeuge danach lesen
+    # (Pipeline 185811). Begruendung im Skript.
     - python3 tools/install_template.py
     - uv run myst build --html
+    # Theme 2.x legt config.json nicht mehr nach _build/html, nur nach _build/site/.
+    # inject_jsonld.py und head_meta.py lesen sie aus dem Artefakt.
+    - cp _build/site/config.json _build/html/config.json
     # Wache fuer das Theme-Layout: Alles nach dem Bau (head_meta.py, freshness.py,
-    # vendor_assets.py, die Hydrations-Pruefung) liest die Ausgabe von book-theme v1. Ein v2-Bau
-    # laeuft hier ohne Fehler durch und scheiterte am 2026-11-16 erst im pages-Job, drei
-    # Werkzeuge von der Ursache entfernt. Darum hier, wo die Ursache ist.
+    # vendor_assets.py, die Hydrations-Pruefung) liest die Ausgabe von book-theme 2.x
+    # (Dateiordner _public/, Hydrations-Nutzlast als Turbo-Stream). Ein Bau mit anderem
+    # Theme laeuft hier ohne Fehler durch und scheiterte erst im pages-Job, drei Werkzeuge
+    # von der Ursache entfernt. Darum hier, wo die Ursache ist.
     - |
-      if [ ! -s _build/html/config.json ] || [ ! -d _build/html/build ]; then
-        echo "FEHLER: _build/html hat nicht das Layout von book-theme v1 (config.json oder build/ fehlt)."
+      if [ ! -s _build/html/config.json ] || [ ! -d _build/html/_public ]; then
+        echo "FEHLER: _build/html hat nicht das Layout von book-theme 2.x (config.json oder _public/ fehlt)."
         echo "        Das Theme kam nicht aus templates/site/book-theme.zip; siehe tools/install_template.py."
         exit 1
       fi
-      echo "ok: Theme-Layout v1 (config.json und build/ vorhanden)"
+      echo "ok: Theme-Layout 2.x (config.json und _public/ vorhanden)"
     # --- Gescheiterte Formeln zaehlen ---------------------------------------------------
     # Eine Formel, die KaTeX nicht uebersetzt, ist strukturell perfekt: ein span mit Text
     # darin, kein Fehlerstatus, nichts fehlt, und "myst build" sagt kein Wort. MyST rendert
@@ -206,7 +211,7 @@ build-web:
       # Ebenfalls mit "|| true": findet grep hier nichts, ist das ein Befund und keine
       # Panne -- die Pruefung unten faellt dann auf die HTML-Dateien zurueck, statt dass
       # der Job ohne Meldung stirbt.
-      css=$( { grep -oh '/build/[^"]*\.css' _build/html/index.html || true; } | sort -u | sed 's|^/|_build/html/|' )
+      css=$( { grep -oh 'href="/[^"]*\.css"' _build/html/index.html || true; } | sed "s|^href=\"/${BASE_URL#/}/||; s|\"\$||" | sort -u | sed 's|^|_build/html/|' )
       ziele="$(find _build/html -name '*.html') $css"
       treffer=$(grep -l -E 'https://fonts\.(googleapis|gstatic)\.com' $ziele 2>/dev/null || true)
       if [ -n "$treffer" ]; then
@@ -229,7 +234,7 @@ build-web:
     #
     # Die Dateinamen bleiben, wie MyST sie vergeben hat -- der Fingerabdruck stammt aus
     # der Quelle, nicht aus dem Inhalt der gebauten Datei. Nur die Bytes werden kleiner.
-    - uv run --with pillow --with numpy python tools/optimize_images.py _build/html/build
+    - uv run --with pillow --with numpy python tools/optimize_images.py _build/html/_public
   # Am 2026-10-15 nach 149 s in einen Connect-Timeout gegen PyPI gelaufen und damit die ganze
   # deploy-Stage uebersprungen (pages und notify-ds-en: skipped). Dieselbe flatternde Strecke
   # wie bei notify-ds-en, derselbe Griff.
@@ -297,7 +302,7 @@ pages:
     # Crawler ist die Seite damit ohne Sitemap. Es gibt keine Konfiguration dafuer (MyST
     # 1.10 kennt kein SITE_URL), also hier.
     - SITE="$SITE_ORIGIN$BASE_URL"
-    - sed -i "s|http://localhost:3000|$SITE|g" public/sitemap.xml public/robots.txt
+    - sed -i "s|http://localhost:3000|$SITE|g; s|http://pre.render|$SITE|g" public/sitemap.xml public/robots.txt
     # Jede <loc> auf die URL bringen, die wirklich 200 liefert. GitLab Pages leitet
     # "/ds-skript/numpy" per 302 auf "/ds-skript/numpy/" um; MyST schreibt aber die Form ohne
     # Schraegstrich in die Sitemap. Eine Sitemap voller Weiterleitungen (und ein Canonical, der
@@ -306,7 +311,7 @@ pages:
     - sed -i "s|<loc>$SITE</loc>|<loc>$SITE/</loc>|" public/sitemap.xml
     # og:image ist wurzelrelativ ("/ds-skript/build/<hash>.png"). OpenGraph verlangt eine
     # absolute URL, sonst bleibt die Vorschaukarte in Slack, LinkedIn und Mastodon leer.
-    - find public -name '*.html' -exec sed -i "s|content=\"$BASE_URL/build/|content=\"$SITE/build/|g" {} +
+    - find public -name '*.html' -exec sed -i -E "s#content=\"$BASE_URL/(build|_public)/#content=\"$SITE/\1/#g" {} +
     # Canonical: MyST emittiert keinen. Je Seite einen setzen, damit PDF-Kopien und ein
     # spaeterer Umzug nicht als Dubletten gewertet werden.
     - |
@@ -467,8 +472,8 @@ pages:
     # liest GitLab als Mapping statt als Kommando und lehnt die ganze Datei ab ("script config
     # should be a string or a nested array of strings"). Dann laeuft *kein einziger* Job.
     - |
-      if grep -rq "localhost:3000" public/sitemap.xml public/robots.txt; then
-        echo "FEHLER: localhost-URL in sitemap.xml oder robots.txt ueberlebt"
+      if grep -rqE "localhost:3000|pre\.render" public/sitemap.xml public/robots.txt; then
+        echo "FEHLER: Platzhalter-URL (localhost:3000 oder pre.render) in sitemap.xml oder robots.txt ueberlebt"
         exit 1
       fi
       # Und kein Stylesheet mehr von einem CDN. Gegrept werden die drei *URLs*, nicht

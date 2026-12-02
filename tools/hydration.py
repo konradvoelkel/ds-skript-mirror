@@ -181,6 +181,10 @@ import pathlib
 import re
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import artefakt  # noqa: E402
+import turbostream  # noqa: E402
+
 # Erkennungszeichen des Kopf-Wächters. Ein zweiter Lauf ersetzt ihn daran.
 MARKER = "/*kopf-waechter*/"
 
@@ -315,6 +319,10 @@ def guard_script(path: str, tags: list[dict], keep: list[str]) -> str:
     return f"<script>{MARKER}{js}</script>"
 
 
+#: Der Origin, gegen den MyST 2.x prerendert (1.x: `http://localhost:3000`).
+PLATZHALTER = "http://pre.render"
+
+
 def read_payload(doc: str):
     """Die Hydrations-Nutzlast mit Anfang und Ende. None, wenn die Seite keine hat.
 
@@ -370,7 +378,14 @@ def set_domain(doc: str, origin: str) -> tuple[str, bool]:
                 changed = True
         return changed
 
-    return edit_payload(doc, mutate)
+    doc, geaendert = edit_payload(doc, mutate)
+    # Theme 2.x (Turbo-Stream): der Platzhalter ist ein einzelnes, geteiltes
+    # Zeichenkettenliteral, eine Textersetzung trifft ihn also genau dort, wo er steht.
+    # Geprueft wird das in check() am Feld, nicht am Text.
+    if turbostream.vorhanden(doc) and PLATZHALTER in doc:
+        doc = doc.replace(PLATZHALTER, origin)
+        geaendert = True
+    return doc, geaendert
 
 
 def absolute_card(doc: str, site: str, base: str) -> tuple[str, bool]:
@@ -379,7 +394,7 @@ def absolute_card(doc: str, site: str, base: str) -> tuple[str, bool]:
     Umgeschrieben wird nur, was wurzelrelativ unter dem Basispfad auf `/build/` zeigt --
     damit ein zweiter Lauf Leerlauf bleibt und eine fremde URL unberührt.
     """
-    prefix = f"{base}/build/"
+    prefixe = tuple(f"{base}/{o}/" for o in artefakt.ORDNER)
 
     def mutate(payload: dict) -> bool:
         changed = False
@@ -391,12 +406,28 @@ def absolute_card(doc: str, site: str, base: str) -> tuple[str, bool]:
                     continue
                 for key in ("thumbnail", "thumbnailOptimized"):
                     url = node.get(key)
-                    if isinstance(url, str) and url.startswith(prefix):
+                    if isinstance(url, str) and url.startswith(prefixe):
                         node[key] = site + url[len(base) :]
                         changed = True
         return changed
 
-    return edit_payload(doc, mutate)
+    def tragen(daten: list) -> int:
+        cache: dict[str, int] = {}
+        n = 0
+        for knoten in turbostream.kartenknoten(daten):
+            for key in ("thumbnail", "thumbnailOptimized"):
+                gefunden = turbostream.hole(daten, knoten, key)
+                if gefunden is None or not isinstance(gefunden[1], str):
+                    continue
+                url = gefunden[1]
+                if url.startswith(prefixe):
+                    turbostream.setze(daten, knoten, key, site + url[len(base) :], cache)
+                    n += 1
+        return n
+
+    doc, n_turbo = turbostream.bearbeiten(doc, tragen)
+    doc, geaendert = edit_payload(doc, mutate)
+    return doc, (geaendert or n_turbo > 0)
 
 
 def whole(doc: str, f: pathlib.Path) -> None:
@@ -410,6 +441,8 @@ def whole(doc: str, f: pathlib.Path) -> None:
         sys.exit(f"FEHLER: {f} endet nicht auf </html> -- der Schnitt war zu weit")
     if "window.__remixContext" in doc and read_payload(doc) is None:
         sys.exit(f"FEHLER: {f} hat keine lesbare Hydrations-Nutzlast mehr")
+    if turbostream.vorhanden(doc) and turbostream.lesen(doc) is None:
+        sys.exit(f"FEHLER: {f} hat keine lesbare Turbo-Stream-Nutzlast mehr")
 
 
 def set_json_domain(f: pathlib.Path, origin: str) -> bool:
@@ -443,14 +476,15 @@ def check(root: pathlib.Path, base: str) -> int:
     # und sonst nichts; die Angabe selbst wird unten am Feld geprüft, nicht am Text.
     rest = [f for f in sorted(root.rglob("*.json")) if f.is_file()]
     for f in rest:
-        if "localhost:3000" in f.read_text(encoding="utf-8", errors="replace"):
-            sys.exit(f"FEHLER: {f} nennt weiterhin localhost:3000")
+        text = f.read_text(encoding="utf-8", errors="replace")
+        if "localhost:3000" in text or PLATZHALTER in text:
+            sys.exit(f"FEHLER: {f} nennt weiterhin den Platzhalter-Origin des Prerenders")
     n = n_tags = n_keep = 0
     for f in pages:
         doc = f.read_text(encoding="utf-8")
         whole(doc, f)
-        if "localhost:3000" in doc:
-            sys.exit(f"FEHLER: {f} nennt weiterhin localhost:3000")
+        if "localhost:3000" in doc or PLATZHALTER in doc:
+            sys.exit(f"FEHLER: {f} nennt weiterhin den Platzhalter-Origin des Prerenders")
         # Der Wächter wird gegen den Kopf gerechnet, in dem er steht. Passt er nicht,
         # hat nach ihm noch ein Schritt Tags geschrieben -- und die hielte er dann nicht.
         head = head_slice(doc, f)
@@ -472,9 +506,40 @@ def check(root: pathlib.Path, base: str) -> int:
         n_tags += len(tags)
         n_keep += len(keep)
         found = read_payload(doc)
-        if not found:
+        daten = turbostream.lesen(doc)
+        if not found and daten is None:
             sys.exit(f"FEHLER: {f} hat keine Hydrations-Nutzlast")
-        for route in routes(found[0]):
+        prefixe = tuple(f"{base}/{o}/" for o in artefakt.ORDNER)
+
+        def relativ(key: str, url) -> None:
+            if isinstance(url, str) and url.startswith(prefixe):
+                sys.exit(
+                    f"FEHLER: {f}: {key} in der Nutzlast ist weiterhin relativ"
+                    f" ({url}) -- og:image waere nach der Hydration wieder relativ"
+                )
+
+        if daten is not None:
+            doms = []
+            for r in turbostream.routen(daten):
+                seite = turbostream.hole(daten, r, "page")
+                if seite is None or not isinstance(seite[1], dict):
+                    continue
+                h = turbostream.hole(daten, seite[1], "domain")
+                if h is not None:
+                    doms.append(h[1])
+            for dom in doms:
+                if not isinstance(dom, str) or not dom.startswith("https://") or "/" in dom[8:]:
+                    sys.exit(
+                        f"FEHLER: {f}: page.domain ist {dom!r} -- erwartet wird eine"
+                        f" Origin mit Schema und ohne Pfad"
+                    )
+                n += 1
+            for knoten in turbostream.kartenknoten(daten):
+                for key in ("thumbnail", "thumbnailOptimized"):
+                    gefunden = turbostream.hole(daten, knoten, key)
+                    if gefunden is not None:
+                        relativ(key, gefunden[1])
+        for route in routes(found[0]) if found else ():
             page = route.get("page")
             if not isinstance(page, dict) or "domain" not in page:
                 continue
@@ -490,12 +555,7 @@ def check(root: pathlib.Path, base: str) -> int:
                 if not isinstance(node, dict):
                     continue
                 for key in ("thumbnail", "thumbnailOptimized"):
-                    url = node.get(key)
-                    if isinstance(url, str) and url.startswith(f"{base}/build/"):
-                        sys.exit(
-                            f"FEHLER: {f}: {key} in der Nutzlast ist weiterhin relativ"
-                            f" ({url}) -- og:image waere nach der Hydration wieder relativ"
-                        )
+                    relativ(key, node.get(key))
     print(
         f"✓ {len(pages)} Seiten: Nutzlast lesbar, {n} mal page.domain als Origin; "
         f"kein localhost:3000 mehr, weder im HTML noch in {len(rest)} Seiten-JSON"
