@@ -536,6 +536,13 @@ pages:
       - public
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+# PROBE, vor dem Merge wieder entfernen. Derselbe Job wie `pages`, aber unter anderem Namen:
+# GitLab veroeffentlicht nur einen Job mit dem Namen `pages`, dieser hier baut also dieselbe
+# Kette im Alpine-Image, ohne dass etwas ausgeliefert wird.
+pages-probe:
+  extends: pages
+  rules:
+    - if: $CI_COMMIT_BRANCH == "mystmd-1.13"
 # Spiegelt das Repo nach GitHub. GitLab bleibt fuehrend; nichts ausser diesem Job schreibt
 # jemals in den Spiegel, ds-en liest ihn nur.
 #
