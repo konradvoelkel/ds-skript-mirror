@@ -348,6 +348,13 @@ pages:
     # Ausgabe lief still mit der Systemschrift, waehrend die englische Inter zeigte.
     - find public -name 'myst-theme.css' -o -name 'custom-style-*.css' | xargs sed -i "s|__BASE__|$BASE_URL|g"
     - python3 tools/vendor_assets.py public --base "$BASE_URL"
+    # Der MIT-Vermerk des Themes muss mitreisen: Das Theme ist MIT-lizenziert, und die MIT
+    # verlangt Copyright- und Lizenzvermerk bei der ausgelieferten Software. Der Hinweis
+    # "Made with MyST" im Fuss ist dagegen ersetzt (myst.yml, parts.primary_sidebar_footer);
+    # er war nie die Lizenzpflicht. Fehlt die Datei, bricht der Job ab.
+    - |
+      grep -q "MIT License" public/vendor/myst-theme/LICENSE || { echo "FEHLER: public/vendor/myst-theme/LICENSE fehlt oder ist keine MIT-Lizenz"; exit 1; }
+      echo "ok: MIT-Vermerk des Themes liegt unter vendor/myst-theme/LICENSE"
     # Setzt ausserdem lang="de" am <html> -- das Theme schreibt "en" hart ins Bundle, und
     # myst.yml hat keinen Schalter dafuer. Dass das Markup hier reicht (anders als beim
     # Titel, der aus der Hydrations-Nutzlast neu gerendert wird), ist am 2026-10-16 lokal
