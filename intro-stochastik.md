@@ -24,13 +24,13 @@ Wie immer in der Informatik ist ein wesentliches Ziel, mit einem Modell einen Au
 
 Wir kennen bereits logische Modelle der Realität: Wenn es regnet, wird der Rasen nass. Wenn ich hungrig bin, und dann viel esse, bin ich danach nicht mehr hungrig.
 
-In der Notation der Aussagenlogik schreibt sich das erste Modell als Implikation. Mit $N$ für „der Rasen ist nass“, $R$ für „es hat geregnet“ und $G$ für „jemand hat gegossen“ lautet es
+In der Notation der Aussagenlogik schreibt sich das erste Modell als Implikation. Mit $N$ für „der Rasen ist nass“, $R$ für „es hat geregnet“ und $G$ für „jemand hat gegossen“ lautet es zunächst $R \Rightarrow N$. Uns interessiert aber die Gegenrichtung, der Schluss vom nassen Rasen auf die Ursache: Wenn wir zusätzlich annehmen, dass der Rasen nur durch Regen oder Gießen nass wird, gilt
 
 $$
 N \Rightarrow R \vee G,
 $$
 
-oder, wie man es in einer Programmiersprache hinschreiben würde, `(!N) || R || G`. Das Modell ist nützlich, aber es beantwortet die Frage nicht, die uns beim Blick auf den nassen Rasen tatsächlich umtreibt: Welche der beiden Möglichkeiten war es? Regnet es hier oft? Hat überhaupt schon einmal jemand diesen Rasen gegossen? Die Aussagenlogik kann darauf nur mit „mindestens eine von beiden“ antworten.
+oder, wie man es in einer Programmiersprache hinschreiben würde, `(!N) || R || G`. (Das ist nicht dasselbe wie $R \Rightarrow N$: Aus der Regel „Regen macht nass“ allein folgt nichts über die Ursache.) Das Modell ist nützlich, aber es beantwortet die Frage nicht, die uns beim Blick auf den nassen Rasen tatsächlich umtreibt: Welche der beiden Möglichkeiten war es? Regnet es hier oft? Hat überhaupt schon einmal jemand diesen Rasen gegossen? Die Aussagenlogik kann darauf nur mit „mindestens eine von beiden“ antworten.
 
 Statistische Modelle erweitern diese Alles-oder-nichts-Logik nun um verschiedene Grade von Plausibilität: wenn der Rasen nass ist, ist es plausibel, anzunehmen, dass es vor kurzem regnete. Es ist ebenso plausibel, anzunehmen, dass jemand den Rasen gewässert hat mit einem Gartenschlauch. Was wir plausibler finden, hängt davon ab, was wir sonst über die Realität wissen. Durch längere Beobachtung des Rasens können wir feststellen, welche Gründe wie oft zu einem nassen Rasen führen, und daran unser Modell schärfen.
 

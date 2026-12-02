@@ -74,10 +74,10 @@ Diese Definition mag ungewohnt sein, aber sie erfüllt die folgende Eigenschaft:
 :::{admonition} Proposition
 Wenn $n \geq 3$ und $v \in \mathbb{R}^n$ sortiert ist, also $v_i < v_j$ für $i < j$, dann ist mit $v' := (v_2,\dots,v_{n-1}) \in \mathbb{R}^{n-2}$ ein neuer (kürzerer) Vektor definiert, sodass für alle $c \in \mathbb{R}$ mit $v_1 \leq c \leq v_n$ gilt:
 
-$\texttt{mae}(v,c) = \texttt{mae}(v',c) + \dfrac{v_n - v_1}{n}$.
+$\texttt{mae}(v,c) = \dfrac{n-2}{n}\,\texttt{mae}(v',c) + \dfrac{v_n - v_1}{n}$.
 :::
 
-Da der zweite Summand nicht von $c$ abhängt, ist er für die Bestimmung des Minimums unerheblich.
+Da der zweite Summand nicht von $c$ abhängt und der Faktor $\frac{n-2}{n}$ positiv ist, hat $\texttt{mae}(v,c)$ dieselben Minimalstellen wie $\texttt{mae}(v',c)$.
 Durch induktive Anwendung dieser Erkenntnis bleibt uns nur noch, $\texttt{mae}(v,c)$ für Vektoren der Länge $1$ und $2$ zu bestimmen.
 Es ist $\texttt{mae}((v_1),c) = |v_1 - c|$, was für $c = v_1$ minimal wird,
 und $\texttt{mae}((v_1,v_2),c) = \frac{v_2 - v_1}{2}$, was für jedes $c$ zwischen $v_1$ und $v_2$ minimal wird. Also hängt der Median (einer sortierten Liste) nur vom mittleren / von den zwei mittleren Werten ab. Man definiert meist den Median so, dass in diesem Fall die Wahl $\texttt{median}((v_1,v_2)) = \dfrac{v_1+v_2}{2}$ getroffen wird (und so wollen wir es im Folgenden auch handhaben).
@@ -88,8 +88,8 @@ $$
 \begin{aligned}
 \texttt{mae}(v,c) &= \phantom{\dfrac{|v_1 - c|}{n} +\ } \sum_{i=1}^{n} \dfrac{|v_i -c |}{n} \\
                   &= \dfrac{|v_1 - c|}{n} + \sum_{i=2}^{n-1} \dfrac{|v_i -c |}{n} + \dfrac{|v_n - c|}{n} \\
-                  &= \sum_{i=2}^{n-1} \dfrac{|v_i -c |}{n} + \dfrac{-(v_1 - c) + (v_n - c)}{n} \\
-                  &= \texttt{mae}(v',c) + \dfrac{v_n - c + c - v_1}{n}.
+                  &= \dfrac{n-2}{n} \sum_{i=2}^{n-1} \dfrac{|v_i -c |}{n-2} + \dfrac{-(v_1 - c) + (v_n - c)}{n} \\
+                  &= \dfrac{n-2}{n}\,\texttt{mae}(v',c) + \dfrac{v_n - c + c - v_1}{n}.
 \end{aligned}
 $$
 :::
@@ -125,7 +125,7 @@ $\texttt{mean}(v) := \sum_{i=1}^n \dfrac{v_i}{n} = \arg\min_{c \in \mathbb{R}} \
 
 :::{admonition} Beweis
 Wir schreiben ein beliebiges $c \in \mathbb{R}$ als $c = \texttt{mean}(v) + \delta$ und zeigen dann, dass $\texttt{mse}(v,c)$ minimal wird für $\delta = 0$.
-Dazu faktorisieren wir aus: $(v_i - \texttt{mean}(v) - \delta)^2 = (v_i - \texttt{mean}(v))^2 - 2\delta (v_i - \texttt{mean}(v)) + \delta^2$ und teilen die Summe entsprechend auf:
+Dazu multiplizieren wir aus: $(v_i - \texttt{mean}(v) - \delta)^2 = (v_i - \texttt{mean}(v))^2 - 2\delta (v_i - \texttt{mean}(v)) + \delta^2$ und teilen die Summe entsprechend auf:
 
 $$
 \begin{aligned}
@@ -478,7 +478,7 @@ Das schwache Gesetz ist außerdem das Gesetz der großen Zahlen mit einer Zahl d
 Im Deep Learning ist der wahre Loss eines Modells der Erwartungswert der Loss-Funktion über die Verteilung der Daten, und den kann man nicht ausrechnen, weil man diese Verteilung nicht kennt. Ein Mini-Batch aus wenigen Datenpunkten liefert stattdessen ein Stichprobenmittel des Loss: billig, aber mit hoher Varianz, also genau die Situation des schwachen Gesetzes der großen Zahlen, und $\mathbb{V}X / n$ sagt, wie viel Rauschen ein Batch der Größe $n$ mitbringt. Die Vorlesung *Einführung in Deep Learning* baut darauf auf (stochastischer Gradientenabstieg).
 :::
 
-Wendet man das Gesetz der großen Zahlen auf die Zufallsvariable ${\left(X-\mathbb{E}(X)\right)}^2$ an, so sieht man, dass auch die Sample-Standardabweichung gegen die Standardabweichung konvergiert. Damit ist also die Sample-Standardabweichung ein guter Ersatz, wenn sich die wahre Varianz der Zufallsvariable nicht bestimmen lässt.
+Wendet man das Gesetz der großen Zahlen auf die Zufallsvariable ${\left(X-\mathbb{E}(X)\right)}^2$ an, so konvergiert zunächst $\frac1n\sum_i (X_i-\mathbb{E}X)^2$ gegen $\mathbb{V}(X)$. Die Sample-Varianz benutzt aber den Stichprobenmittelwert $\bar X_n$ statt $\mathbb{E}X$; nach dem Verschiebungssatz gilt $\frac1n\sum_i (X_i-\bar X_n)^2 = \frac1n\sum_i (X_i-\mathbb{E}X)^2 - (\bar X_n-\mathbb{E}X)^2$, und der zweite Term geht nach dem Gesetz der großen Zahlen für $\bar X_n$ gegen $0$. Also konvergiert die Sample-Varianz gegen $\mathbb{V}(X)$ und, da die Wurzel stetig ist, auch die Sample-Standardabweichung gegen die Standardabweichung. Damit ist also die Sample-Standardabweichung ein guter Ersatz, wenn sich die wahre Varianz der Zufallsvariable nicht bestimmen lässt.
 
 
 ### Einschub: Logarithmus
