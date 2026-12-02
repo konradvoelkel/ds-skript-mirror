@@ -478,7 +478,9 @@ def pruefen(doc: str, seite: pathlib.Path, root: pathlib.Path, base: str) -> int
         if hoehe_im_stil(tag) or fremde_masse(tag):
             continue
         src = re.search(r'\bsrc="([^"]*)"', tag, re.I)
-        datei = quelle(src.group(1), seite, root, base) if src else None
+        if src is None:
+            continue
+        datei = quelle(src.group(1), seite, root, base)
         if datei is None:
             continue
         w_attr = re.search(r'\bwidth="(\d+)"', tag, re.I)

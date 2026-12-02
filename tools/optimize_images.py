@@ -153,7 +153,11 @@ def alpha_is_used(im: Image.Image) -> bool:
         return False
     if im.mode == "PA":
         return True
-    return im.getchannel("A").getextrema()[0] < 255
+    extrema = im.getchannel("A").getextrema()
+    # Ein Einkanalbild liefert (min, max); die Typangabe lässt für das Minimum auch ein
+    # Tupel zu (Mehrkanalbilder), das hier nicht vorkommt.
+    kleinstes = extrema[0]
+    return not isinstance(kleinstes, tuple) and kleinstes < 255
 
 
 def best_encoding(im: Image.Image) -> tuple[bytes, str]:
@@ -163,7 +167,7 @@ def best_encoding(im: Image.Image) -> tuple[bytes, str]:
     candidates = [(encode(base), "neu komprimiert")]
 
     if not keep_alpha:
-        pal = base.convert("P", palette=Image.ADAPTIVE, colors=MAX_COLOURS)
+        pal = base.convert("P", palette=Image.Palette.ADAPTIVE, colors=MAX_COLOURS)
         before = np.asarray(base, dtype=np.int16)
         after = np.asarray(pal.convert("RGB"), dtype=np.int16)
         diff = np.abs(before - after)
@@ -190,7 +194,7 @@ def process(path: pathlib.Path, max_width: int | None, dry_run: bool) -> tuple[i
 
         if max_width and im.width > max_width:
             h = round(im.height * max_width / im.width)
-            im = im.resize((max_width, h), Image.LANCZOS)
+            im = im.resize((max_width, h), Image.Resampling.LANCZOS)
             note = f"{max_width}px"
 
         data, how = best_encoding(im)

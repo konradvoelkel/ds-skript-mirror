@@ -16,3 +16,11 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+# Typpruefung der Werkzeuge: `uv run --with "ty>=1,<2" ty check tools` (CI: check-structure).
+# Wie pyyaml bekommt das Buch dafuer keine Abhaengigkeit; das Repo hatte vorher keinen
+# Typpruefer. Das Buch selbst (Notebooks, gezeigter Code) prueft ty nicht. `yaml` steht in
+# keiner Abhaengigkeitsgruppe, die Werkzeuge holen es per `uv run --with pyyaml`, und ty
+# sieht diese kurzlebige Umgebung nicht.
+[tool.ty.analysis]
+allowed-unresolved-imports = ["yaml.**"]

@@ -94,6 +94,12 @@ check-structure:
     # Zeichenprogramme schreiben RGBA, ein Plot hat aber keine Transparenz, und PNG
     # komprimiert vier Kanaele viel schlechter als einen.
     - uv run --with pillow --with numpy python tools/optimize_images.py images/ --max-width 1600 --check
+    # Typpruefung der Werkzeuge (pyproject.toml, [tool.ty.analysis]). Beim Einfuehren am
+    # 2026-12-02 zehn Befunde: ein `re.search(...)` ohne Pruefung auf None, zwei Pillow-
+    # Konstanten, die nur noch als Enum typisiert sind, ein Vergleich auf dem Union-Typ von
+    # `getextrema()`. Gepinnt auf die Hauptversion; ein neuer ty-Release kann neue Befunde
+    # bringen, dann hier gezielt aufraeumen und nicht den Schritt abschalten.
+    - uv run --with "ty>=1,<2" ty check tools
   # Holt pyyaml von PyPI, haengt also an derselben flatternden Strecke wie build-web.
   retry: 2
 
