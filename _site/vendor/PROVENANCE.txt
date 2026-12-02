@@ -154,3 +154,16 @@ neu holen, die sha256 oben gegen das Angekommene pruefen, ASSETS in dem Werkzeug
 nachziehen und diese Datei. Bei KaTeX dabei daran denken, dass die Schriftliste des
 Stylesheets sich zwischen Versionen aendern kann; das Werkzeug prueft, dass jede
 vendorierte Datei erreichbar ist, nicht dass keine fehlt.
+
+
+Das Site-Theme selbst (2026-12-02)
+----------------------------------
+
+`myst-theme/LICENSE` ist die MIT-Lizenz von jupyter-book/myst-theme (Copyright 2023
+Executable Books), abgerufen am 2026-12-02 von
+https://github.com/jupyter-book/myst-theme (Lizenz-Endpunkt der GitHub-API, SPDX: MIT). Das
+Theme laeuft in jeder ausgelieferten Seite (JavaScript und CSS aus templates/site/
+book-theme.zip), die MIT verlangt den Vermerk bei der ausgelieferten Software, und das
+Archiv selbst traegt keine Lizenzdatei. Der sichtbare Hinweis "Made with MyST" im Fuss der
+Seitenleiste ist keine Lizenzpflicht und durch einen leeren Bereich ersetzt
+(sidebar-footer.md); das Template sieht das ausdruecklich vor.

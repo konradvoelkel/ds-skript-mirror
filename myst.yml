@@ -26,6 +26,8 @@ project:
     - .venv/*
   bibliography:
     - references.bib
+  parts:
+    primary_sidebar_footer: sidebar-footer.md
   settings:
     myst_to_tex:
       code_style: listings
