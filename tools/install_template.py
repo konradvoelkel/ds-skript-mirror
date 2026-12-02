@@ -13,9 +13,11 @@ api.mystmd.org aufgeloest. Was funktioniert, ist das Cache-Verzeichnis vorzubele
 laedt MyST nichts nach. Dasselbe Verfahren wie in eidl-skript und eipy-skript
 (HHU-PLAYBOOK 3.4); hier ohne deren Patches am Theme.
 
-`templates/site/book-theme.zip` ist v1.4.1 (Upstream-Commit 23f2df5, 2026-09-21), mit dem
-diese Seite bis zum 3.11. gebaut wurde; inhaltlich identisch mit
-https://github.com/myst-templates/book-theme/archive/23f2df5493e2.zip (geprueft 2026-11-17).
+`templates/site/book-theme.zip` ist seit dem 2026-12-02 Version 2.1.1, das Release-Asset
+https://github.com/jupyter-book/myst-theme/releases/download/myst-to-react%402.1.1/book-theme.zip
+(23.487.865 B, SHA256 unten; dieselbe Datei wie in eidl-skript). Davor lag hier v1.4.1
+(Upstream-Commit 23f2df5). Das Archiv von 2.x hat keine Wurzelebene; beide Formen werden
+an template.yml erkannt.
 
 Idempotent, braucht kein Netz. Aktualisieren: neues Archiv nach templates/site/, SHA256
 unten eintragen, `rm -rf _build/templates/site/myst/book-theme`, Skript und
@@ -30,10 +32,11 @@ import zipfile
 
 WURZEL = pathlib.Path(__file__).resolve().parent.parent
 ARCHIV = WURZEL / "templates" / "site" / "book-theme.zip"
-SHA256 = "b090c1e7d05bd1c7f9cf50308bae286bbe0509e9d311f2dd1d5ffb008581681d"
+SHA256 = "9104dd5eb5f94726cdc46e750dfcaab8332cfe55d40e91ce9db65e25d010128a"
 ZIEL = WURZEL / "_build" / "templates" / "site" / "myst" / "book-theme"
 MARKER = "template.yml"
-VERSION = '"version": "1.4.1"'
+# 2.x traegt keine Version im package.json; der Stempel haelt fest, welches Archiv entpackt wurde.
+STEMPEL = ".archiv-sha256"
 
 
 def main() -> int:
@@ -48,8 +51,8 @@ def main() -> int:
 
     # Ein Cache aus einem frueheren Lauf zaehlt nur, wenn er dieselbe Version ist; sonst
     # baute ein Rechner, der einmal v2 gezogen hat, stillschweigend weiter damit.
-    paket = ZIEL / "package.json"
-    if (ZIEL / MARKER).is_file() and paket.is_file() and VERSION in paket.read_text():
+    stempel = ZIEL / STEMPEL
+    if (ZIEL / MARKER).is_file() and stempel.is_file() and stempel.read_text().strip() == SHA256:
         print(f"Template liegt schon in {ZIEL.relative_to(WURZEL)}.")
         return 0
 
@@ -64,17 +67,23 @@ def main() -> int:
         shutil.rmtree(roh)
     with zipfile.ZipFile(ARCHIV) as archiv:
         archiv.extractall(roh)
-    inhalt = [p for p in roh.iterdir() if p.is_dir()]
-    if len(inhalt) != 1:
-        print(f"FEHLER: erwartet genau ein Wurzelverzeichnis im Archiv, gefunden: "
-              f"{[p.name for p in inhalt]}", file=sys.stderr)
-        return 1
-    inhalt[0].rename(ZIEL)
-    shutil.rmtree(roh)
+    # Zwei Archivformen: 1.4.x hat genau eine Wurzelebene, 2.x liegt unmittelbar im Archiv.
+    # Erkannt an template.yml.
+    if (roh / MARKER).is_file():
+        roh.rename(ZIEL)
+    else:
+        inhalt = [p for p in roh.iterdir() if p.is_dir()]
+        if len(inhalt) != 1:
+            print(f"FEHLER: erwartet genau ein Wurzelverzeichnis im Archiv, gefunden: "
+                  f"{[p.name for p in inhalt]}", file=sys.stderr)
+            return 1
+        inhalt[0].rename(ZIEL)
+        shutil.rmtree(roh)
 
     if not (ZIEL / MARKER).is_file():
         print(f"FEHLER: {MARKER} fehlt nach dem Entpacken", file=sys.stderr)
         return 1
+    (ZIEL / STEMPEL).write_text(SHA256 + "\n")
     print(f"Template entpackt nach {ZIEL.relative_to(WURZEL)}")
     return 0
 

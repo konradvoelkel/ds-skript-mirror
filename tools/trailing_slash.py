@@ -107,6 +107,9 @@ import pathlib
 import re
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import turbostream  # noqa: E402
+
 NUTZLAST = "window.__remixContext = "
 # `href="` kann in der Nutzlast nicht vorkommen: JSON schreibt dort `href=\"`, mit
 # Backslash. Deshalb darf der Ausdruck ueber das ganze Dokument laufen.
@@ -219,6 +222,36 @@ def felder(obj, slugs: set[str]) -> tuple[int, int]:
     return n_link, n_fuss
 
 
+def felder_turbo(daten: list, slugs: set[str]) -> tuple[int, int]:
+    """Dieselben zwei Felder in der Turbo-Stream-Nutzlast von Theme 2.x. Mutiert `daten`.
+
+    Dort stehen Schluessel und Wert nicht beieinander (`tools/turbostream.py`); eine
+    Textersetzung haette still nichts getan. Gibt (Links im Artikel, Fusszeile) zurueck.
+    """
+    n_link = n_fuss = 0
+    cache: dict = {}
+    for knoten, _, typ in list(turbostream.knoten_mit(daten, "type")):
+        if typ != "link":
+            continue
+        intern = turbostream.hole(daten, knoten, "internal")
+        url = turbostream.hole(daten, knoten, "url")
+        if intern and intern[1] is True and url and fehlt_schraegstrich(url[1], slugs):
+            turbostream.setze(daten, knoten, "url", url[1] + "/", cache)
+            n_link += 1
+    for _, _, nav in list(turbostream.knoten_mit(daten, "navigation")):
+        if not isinstance(nav, dict):
+            continue
+        for k in ("prev", "next"):
+            eintrag = turbostream.hole(daten, nav, k)
+            if eintrag is None or not isinstance(eintrag[1], dict):
+                continue
+            url = turbostream.hole(daten, eintrag[1], "url")
+            if url and fehlt_schraegstrich(url[1], slugs):
+                turbostream.setze(daten, eintrag[1], "url", url[1] + "/", cache)
+                n_fuss += 1
+    return n_link, n_fuss
+
+
 def seite(f: pathlib.Path, base: str, slugs: set[str]) -> tuple[int, int, int]:
     """Eine Seite: Markup und Nutzlast. Gibt (hrefs, Links, Fusszeile) zurueck."""
     doc = f.read_text(encoding="utf-8")
@@ -232,6 +265,17 @@ def seite(f: pathlib.Path, base: str, slugs: set[str]) -> tuple[int, int, int]:
             doc = doc[:start] + js_literal(obj) + doc[ende:]
     elif NUTZLAST in doc:
         sys.exit(f"FEHLER: {f} hat keine lesbare Hydrations-Nutzlast")
+    zaehler = [0, 0]
+
+    def turbo(daten: list) -> int:
+        a, b = felder_turbo(daten, slugs)
+        zaehler[0] += a
+        zaehler[1] += b
+        return a + b
+
+    doc, _ = turbostream.bearbeiten(doc, turbo)
+    n_link += zaehler[0]
+    n_fuss += zaehler[1]
     if n_href or n_link or n_fuss:
         f.write_text(doc, encoding="utf-8")
     return n_href, n_link, n_fuss
@@ -275,6 +319,14 @@ def pruefen(root: pathlib.Path, base: str, slugs: set[str]) -> None:
                 sys.exit(
                     f"FEHLER: {f} verlinkt {ziel} ohne Schraegstrich -- darauf antwortet"
                     " GitLab Pages mit 302"
+                )
+        daten = turbostream.lesen(doc)
+        if daten is not None:
+            t_link, t_fuss = felder_turbo(daten, slugs)
+            if t_link or t_fuss:
+                sys.exit(
+                    f"FEHLER: {f} hat in der Turbo-Stream-Nutzlast {t_link} Links und"
+                    f" {t_fuss} Fusszeilen-Eintraege ohne Schraegstrich"
                 )
         gelesen = lies_nutzlast(doc)
         if gelesen is None:

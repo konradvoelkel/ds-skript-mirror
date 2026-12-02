@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -113,7 +113,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "matplotlib", specifier = ">=3.11.2" },
-    { name = "mystmd", specifier = ">=1.11.0" },
+    { name = "mystmd", specifier = ">=1.13,<2" },
     { name = "numpy", specifier = ">=2.5.4" },
     { name = "pandas", specifier = ">=3.0.6" },
     { name = "scikit-learn", specifier = ">=1.9.1" },
@@ -329,15 +329,15 @@ wheels = [
 
 [[package]]
 name = "mystmd"
-version = "1.11.0"
+version = "1.15.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "nodeenv" },
     { name = "platformdirs" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/00/e0/05c4acc244e317a83cf8da27c2f29b62f86c8ee00d42c3668bf316461b1d/mystmd-1.11.0.tar.gz", hash = "sha256:afc8ca35bcf34cd694b2d5f275dba5baa2e78cf72b4a770369f9a2b6183d7d59", size = 2750170, upload-time = "2026-09-21T16:32:28.084Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6c/ed/2922a37902b5ee0ca2811decbf2c1dc3bc2280ce981530b5fe4cb1a8d180/mystmd-1.15.0.tar.gz", hash = "sha256:b4529e76656a47fec0b2af1f54985e459a98a6fce4acdd21f20ea181aa3de75d", size = 2842849, upload-time = "2026-12-01T11:16:36.397Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a2/5e/4566006965545a6461d4b250faafd57a3ff04a193ed664790fbbfe7ba91d/mystmd-1.11.0-py3-none-any.whl", hash = "sha256:52ece5bff807e24e979ca86a806153a3c00247df32321547adc533b8720edab6", size = 2780949, upload-time = "2026-09-21T16:32:26.306Z" },
+    { url = "https://files.pythonhosted.org/packages/bd/3f/dd906deeee3c8058b2898bf7ee28184be93d36a2bd3a236054d60993b6e3/mystmd-1.15.0-py3-none-any.whl", hash = "sha256:e73374ef4e3bcdbc19c6bd9f6d2c0000872d5f6d2f3e5703e539660a1044e496", size = 2873575, upload-time = "2026-12-01T11:16:34.508Z" },
 ]
 
 [[package]]
