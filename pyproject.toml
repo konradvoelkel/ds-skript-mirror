@@ -6,7 +6,7 @@ authors = [{ name = "Konrad Völkel", email = "konrad.voelkel@hhu.de" }]
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "mystmd>=1.11.0",
+    "mystmd>=1.13,<2",
     "numpy>=2.5.4",
     "pandas>=3.0.6",
     "matplotlib>=3.11.2",

@@ -14,7 +14,7 @@ kiwisolver==1.5.1
     # via matplotlib
 matplotlib==3.11.2
     # via ds-skript
-mystmd==1.11.0
+mystmd==1.15.0
     # via ds-skript
 narwhals==2.27.1
     # via scikit-learn
