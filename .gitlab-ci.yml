@@ -94,6 +94,12 @@ check-structure:
     # Zeichenprogramme schreiben RGBA, ein Plot hat aber keine Transparenz, und PNG
     # komprimiert vier Kanaele viel schlechter als einen.
     - uv run --with pillow --with numpy python tools/optimize_images.py images/ --max-width 1600 --check
+    # Typpruefung der Werkzeuge (pyproject.toml, [tool.ty.analysis]). Beim Einfuehren am
+    # 2026-12-02 zehn Befunde: ein `re.search(...)` ohne Pruefung auf None, zwei Pillow-
+    # Konstanten, die nur noch als Enum typisiert sind, ein Vergleich auf dem Union-Typ von
+    # `getextrema()`. Gepinnt auf die Hauptversion; ein neuer ty-Release kann neue Befunde
+    # bringen, dann hier gezielt aufraeumen und nicht den Schritt abschalten.
+    - uv run --with "ty>=1,<2" ty check tools
   # Holt pyyaml von PyPI, haengt also an derselben flatternden Strecke wie build-web.
   retry: 2
 
@@ -235,6 +241,9 @@ build-web:
     # Die Dateinamen bleiben, wie MyST sie vergeben hat -- der Fingerabdruck stammt aus
     # der Quelle, nicht aus dem Inhalt der gebauten Datei. Nur die Bytes werden kleiner.
     - uv run --with pillow --with numpy python tools/optimize_images.py _build/html/_public
+    # WebP daneben legen (tools/webp.py). Hier und nicht im pages-Job, weil nur dieses Image
+    # Pillow hat; die Einbindung (<picture>, urlOptimized) folgt im pages-Job.
+    - uv run --with pillow --with numpy python tools/webp.py convert _build/html
   # Am 2026-10-15 nach 149 s in einen Connect-Timeout gegen PyPI gelaufen und damit die ganze
   # deploy-Stage uebersprungen (pages und notify-ds-en: skipped). Dieselbe flatternde Strecke
   # wie bei notify-ds-en, derselbe Griff.
@@ -454,6 +463,9 @@ pages:
     # Dev-Servers hinein ("http://localhost:3000", je Dokument einmal und genauso in jedem
     # Seiten-JSON daneben). Heute liest das kein Route-Modul, es ist also wirkungslos --
     # aber es ist dieselbe Klasse wie die localhost-Sitemap oben.
+    # Die WebP-Fassungen eintragen: <picture> im Markup und urlOptimized in der Nutzlast
+    # (Turbo-Stream seit Theme 2.x). Vor hydration.py, nach image_dims/head_meta, vor precompress.
+    - python3 tools/webp.py swap public --base "$BASE_URL"
     - python3 tools/hydration.py "$SITE" public --base "$BASE_URL"
     # Und wieder am gebauten public/ nachzaehlen statt dem Log zu glauben.
     - python3 tools/freshness.py --check public
@@ -528,6 +540,7 @@ pages:
     # Umschreibungen oben, lieferte die Seite allen Browsern die alte Fassung aus, waehrend
     # curl ohne Accept-Encoding und jeder Blick ins Artefakt die neue zeigen -- derselbe
     # Fehlertyp wie die localhost-Sitemap und die Schriften hinter dem relativen url().
+    - python3 tools/webp.py check public --base "$BASE_URL"
     - python3 tools/precompress.py public
     # Und nachmessen statt der Meldung zu glauben: --check packt jede .gz wieder aus und
     # vergleicht byteweise. Die vier Fehlerfaelle (veraltet, fehlend, defekt, verwaist) sind
