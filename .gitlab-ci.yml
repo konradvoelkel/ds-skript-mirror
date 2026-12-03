@@ -571,6 +571,11 @@ pages:
       - public
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+# TEMPORAER (vor dem Merge entfernen: grep pages-probe). Name != `pages`, also keine Auslieferung.
+pages-probe:
+  extends: pages
+  rules:
+    - if: $CI_COMMIT_BRANCH == "integritaet"
 # Spiegelt das Repo nach GitHub. GitLab bleibt fuehrend; nichts ausser diesem Job schreibt
 # jemals in den Spiegel, ds-en liest ihn nur.
 #
