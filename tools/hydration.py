@@ -15,17 +15,20 @@ Warum es dieses Skript gibt
 Der `<head>` gehört zum React-Baum, und Remix hydriert das **ganze Dokument**. Alles, was
 wir nach dem Bau ins Markup geschrieben haben, ist nach dem ersten Frame weg.
 
-Der Grund ist schärfer, als hier bis zum 2026-10-29 stand (dort: „Remix rendert den Kopf
-aus `<Meta/>` und `<Links/>` neu"): **die Hydration schlägt fehl.** Die Konsole zeigt auf
-jeder Seite React-Fehler #418 — der servergerenderte Baum passt nicht zu dem, den der
-Client rendert —, und ein Fehlschlag ist kein Flicken, sondern ein vollständiges
-Neurendern des Dokuments. Das ist nicht unsere Schuld: mit einem Proxy, der eine
-bearbeitete `/orga/` ausliefert und alles andere vom echten Server holt, bleibt #418 auch
-dann, wenn jedes von uns ergänzte Kopf-Tag und alle vier Wächter-Skripte entfernt sind
-*und* die Nutzlast auf ihre gebauten Werte zurückgedreht ist (`page.domain` wieder
-`http://localhost:3000`, die Thumbnails wieder relativ). Es liegt im Theme
-(mystmd 1.11.0 + book-theme), siehe `todo/hydration-418-*.md`, falls das einmal
-untersucht wird.
+**Stand 2026-12-03: der Fehler #418 ist behoben, die Ursache war unsere.** Bis dahin zeigte
+die Konsole auf jeder Seite React-Fehler #418, und ein Fehlschlag der Hydration ist kein
+Flicken, sondern ein vollständiges Neurendern des Dokuments. Wir hielten das für einen
+Fehler des Themes (ein Proxy-Versuch am 2026-10-29 schien es zu belegen). Tatsächlich
+entfernte `tools/vendor_assets.py` `integrity=`/`crossorigin=` am KaTeX-`<link>` nur im
+HTML, nicht im JS; Server und Client beschrieben das Stylesheet verschieden. Hinweis der
+eipy-Session; behoben mit `8cd0d4d`. Gemessen auf `/kmeans/` (headless Chromium): kein #418
+mehr, Canonical, og:*, hreflang, `article:modified_time`, Preloads und `width`/`height` der
+Abbildungen stehen auch **ohne** den Wächter im gerenderten DOM, mit identischen Zahlen
+wie mit ihm. Der Wächter und `BEWAHRT` sind damit heute ein Sicherheitsnetz, kein
+Reparaturmechanismus; das Folgende beschreibt die Lage, in der sie nötig waren, und bleibt
+als Begründung stehen, bis jemand sie entfernt. (Das ältere Proxy-Experiment mit
+`page.domain`/Thumbnails sagt nichts darüber, ob #418 am Theme lag: es drehte die Nutzlast
+zurück, nicht den `integrity`-Unterschied.)
 
 Die Folge geht über den Kopf hinaus, und das war der Irrtum eines ganzen Tages: auch
 `<main>` wird neu gerendert, also hält **kein** nachgetragenes Attribut irgendwo im
