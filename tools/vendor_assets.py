@@ -65,22 +65,24 @@ erklaert. Sie wird mit den Lizenzen veroeffentlicht, wie die OFL es fuer die
 Font-Awesome-Schrift verlangt, und nicht umgeschrieben: nur `.html` und `.js`.)
 
 
-`integrity` und `crossorigin` fallen weg
-----------------------------------------
+`integrity` und `crossorigin` bleiben stehen
+--------------------------------------------
 
-Das Theme emittiert den KaTeX-Link mit einem SRI-Hash und `crossorigin="anonymous"`. Der
-Hash wuerde tatsaechlich weiter stimmen -- die vendorierte Datei ist byte-exakt, und das
-wurde *gegen genau diesen Hash* geprueft --, er wird aber trotzdem entfernt, mit dem
-Attribut dazu. Ein Hash, der auf eine Version einer Datei gepinnt ist, die jetzt in
-diesem Repository liegt, ist eine Stolperfalle fuer den Naechsten, der sie aktualisiert:
-das Stylesheet wuerde nicht laut scheitern, es wuerde einfach blockiert, und die Seite
-verloere ihren Mathematiksatz, ohne dass im Baulog etwas steht. Artefakte derselben
-Herkunft deckt hier das Repository ab, nicht SRI.
+Das Theme emittiert den KaTeX-Link mit einem SRI-Hash und `crossorigin="anonymous"`, im
+HTML *und* im Client-JavaScript. Frueher wurden beide Attribute nur im HTML entfernt;
+Server und Client beschrieben das Stylesheet dann verschieden, React verwarf das
+servergerenderte Dokument (Fehler #418) und rendierte neu. Die vendorierte Datei ist
+byte-exakt, der Hash stimmt also weiter. Deshalb bleiben die Attribute, und die
+Nachbedingung unten rechnet sha384 jeder lokal ausgelieferten Datei nach: eine
+aktualisierte Datei bei altem Hash faellt im Bau auf, nicht erst als blockiertes
+Stylesheet im Browser.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import pathlib
 import re
 import shutil
@@ -110,18 +112,26 @@ ASSETS = [
 VENDOR_SRC = pathlib.Path("_site/vendor")
 
 
-def strip_integrity(doc: str, local: str) -> str:
-    """integrity= und crossorigin= an einem <link> entfernen, der jetzt lokal zeigt."""
-
-    def fix(m: re.Match) -> str:
-        tag = m.group(0)
-        if local not in tag:
-            return tag
-        tag = re.sub(r'\s+integrity="[^"]*"', "", tag)
-        tag = re.sub(r'\s+crossorigin="[^"]*"', "", tag)
-        return tag
-
-    return re.sub(r"<link\b[^>]*>", fix, doc)
+def integritaet_pruefen(root: pathlib.Path, base: str) -> int:
+    """Jedes <link> auf eine lokale Vendor-Datei mit integrity= muss deren sha384 tragen."""
+    n = 0
+    for f in root.rglob("*.html"):
+        doc = f.read_text(encoding="utf-8", errors="ignore")
+        for tag in re.findall(r"<link\b[^>]*>", doc):
+            for _, _, local in ASSETS:
+                if f"{base}/{local}" not in tag:
+                    continue
+                m = re.search(r'integrity="sha384-([^"]+)"', tag)
+                if not m:
+                    continue
+                digest = base64.b64encode(
+                    hashlib.sha384((root / local).read_bytes()).digest()).decode()
+                if digest != m.group(1):
+                    sys.exit(f"FEHLER: {f}: integrity von /{local} stimmt nicht mit der "
+                             f"vendorierten Datei ueberein (Datei {digest[:16]}..., "
+                             f"HTML {m.group(1)[:16]}...). Datei und Hash gehoeren zusammen.")
+                n += 1
+    return n
 
 
 def main() -> None:
@@ -164,9 +174,6 @@ def main() -> None:
             if f"{args.base}/{local}" in doc:
                 referenced[local] = True
         if doc != before:
-            if f.suffix == ".html":
-                for _, _, local in ASSETS:
-                    doc = strip_integrity(doc, local)
             f.write_text(doc, encoding="utf-8")
 
     # Nachbedingungen, keine Bilanz dieses Laufs: zweimal laufen ist ein zulaessiger
@@ -186,6 +193,8 @@ def main() -> None:
         if not (root / local).is_file():
             sys.exit(f"FEHLER: Referenzen auf /{local} umgeschrieben, das liegt nicht im Artefakt")
 
+    geprueft = integritaet_pruefen(root, args.base)
+    print(f"vendor_assets: {geprueft} integrity-Hashes nachgerechnet")
     breakdown = ", ".join(f"{local.split('/')[1]}={counts[local]}" for _, _, local in ASSETS)
     print(
         f"vendor_assets: {vendored} Dateien nach /vendor kopiert, "
