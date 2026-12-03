@@ -357,6 +357,10 @@ pages:
     # Ausgabe lief still mit der Systemschrift, waehrend die englische Inter zeigte.
     - find public -name 'myst-theme.css' -o -name 'custom-style-*.css' | xargs sed -i "s|__BASE__|$BASE_URL|g"
     - python3 tools/vendor_assets.py public --base "$BASE_URL"
+    # thebe-core.min.js (1,278 kB entpackt, 276 kB uebertragen) nur auf Seiten laden, die etwas
+    # Ausfuehrbares haben (tools/thebe_gate.py). Nach vendor_assets.py: dieselben Bundles.
+    # Bricht ab, wenn das Muster nicht mehr passt, statt die Bytes still wieder auszuliefern.
+    - python3 tools/thebe_gate.py public
     # Der MIT-Vermerk des Themes muss mitreisen: Das Theme ist MIT-lizenziert, und die MIT
     # verlangt Copyright- und Lizenzvermerk bei der ausgelieferten Software. Der Hinweis
     # "Made with MyST" im Fuss ist dagegen ersetzt (myst.yml, parts.primary_sidebar_footer);
