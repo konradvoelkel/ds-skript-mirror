@@ -361,6 +361,17 @@ pages:
     # Ausfuehrbares haben (tools/thebe_gate.py). Nach vendor_assets.py: dieselben Bundles.
     # Bricht ab, wenn das Muster nicht mehr passt, statt die Bytes still wieder auszuliefern.
     - python3 tools/thebe_gate.py public
+    # Die Lizenzen von thebe-core. Die Datei nennt in ihrer ersten Zeile
+    # `thebe-core.min.js.LICENSE.txt`, und die liegt im Theme-Archiv nicht bei (live 404). Sie
+    # stammt aus dem npm-Paket thebe-core@0.5.0, dessen Bundle bytegleich mit der
+    # ausgelieferten Datei ist (_site/vendor/PROVENANCE.txt). Ist es das nicht mehr, hat ein
+    # Theme-Update eine andere thebe-Version mitgebracht, und die Lizenzdateien muessen mit.
+    # Die .LICENSE.txt gehoeren neben die .js-Dateien, der BSD-Text kommt mit vendor/.
+    - |
+      echo "9644357c10234e70c4b4da0d7bf4c5fbe9971ccec455e351516ad7dc52b5bc66  public/thebe-core.min.js" | sha256sum -c - >/dev/null || { echo "FEHLER: public/thebe-core.min.js ist nicht mehr thebe-core 0.5.0 -- Lizenzdateien in _site/vendor/thebe-core/ erneuern (PROVENANCE.txt)"; exit 1; }
+      cp _site/vendor/thebe-core/*.LICENSE.txt public/
+      [ -s public/vendor/thebe-core/LICENSE ] || { echo "FEHLER: public/vendor/thebe-core/LICENSE fehlt"; exit 1; }
+      echo "ok: Lizenzen von thebe-core 0.5.0 liegen neben dem Bundle"
     # Der MIT-Vermerk des Themes muss mitreisen: Das Theme ist MIT-lizenziert, und die MIT
     # verlangt Copyright- und Lizenzvermerk bei der ausgelieferten Software. Der Hinweis
     # "Made with MyST" im Fuss ist dagegen ersetzt (myst.yml, parts.primary_sidebar_footer);

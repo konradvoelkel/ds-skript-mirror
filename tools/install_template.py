@@ -96,6 +96,20 @@ BEDIENUNG = [
     # Die Literaturliste am Ende eines Kapitels: Ueberschrift und ihr Anker-Titel.
     (r'children:\["References",', 'children:["Literatur",', 'children:["Literatur",'),
     (r'title:"Link to References"', 'title:"Link zur Literatur"', 'title:"Link zur Literatur"'),
+    # Der Link zur Startseite in der Navbar: Mit Logo und ohne `logo_text` setzt das Theme einen
+    # nur fuer Screenreader sichtbaren Text, und der ist "Made with MyST" -- als Name des
+    # Links, neben dem Alt-Text des Logos. Das ist weder der Seitentitel noch wahr. Ohne
+    # Logo steht dort statt dessen der Seitenname; mit Logo bleibt der Alt-Text des Bildes der
+    # Name des Links und der Span ist leer.
+    (r'(function HomeLink\(\{logo:(?P<e>\w+),logoDark:\w+,logoText:(?P<n>\w+),logoAlt:\w+,name:(?P<c>\w+),url:\w+\}\)'
+     r'[\s\S]{0,1500}?children:)(?P=n)\|\|.Made with MyST.',
+     r'\1/*ds:homelink*/\g<n>||(\g<e>?null:\g<c>)', "/*ds:homelink*/"),
+    # Wird erst im Browser gesetzt (observeScrollableA11y, nach dem Mount), steht also nur in den
+    # Browser-Buendeln: deshalb "nur-browser", die einzige Ausnahme von der Gleichzahl-Regel.
+    (r'setAttribute\(.aria-label.,.cell output.\)', 'setAttribute("aria-label","Ausgabe der Zelle")',
+     'setAttribute("aria-label","Ausgabe der Zelle")', "nur-browser"),
+    # Ausgaben der Notebooks: der Name der Region um eine Textausgabe.
+    (r'"aria-label":"cell output stream"', '"aria-label":"Ausgabe der Zelle"', '"aria-label":"Ausgabe der Zelle"'),
     (r'"Open Folder"', '"Ordner öffnen"', '"Ordner öffnen"'),
     (r'"Toggle theme between light and dark mode"', '"Zwischen hellem und dunklem Design wechseln"',
      "Zwischen hellem und dunklem Design wechseln"),
@@ -163,10 +177,16 @@ def bedienung_eindeutschen(liste: list | None = None, was: str = "Bedienung") ->
     browser = browser_buendel()
     texte = {p: p.read_text(encoding="utf-8", errors="surrogateescape") for p in [server, *browser]}
     fehler = 0
-    for muster, ersatz, pruef in liste:
+    for eintrag in liste:
+        muster, ersatz, pruef = eintrag[:3]
+        nur_browser = len(eintrag) > 3 and eintrag[3] == "nur-browser"
         rx = re.compile(tolerant(muster))
         n_server = len(rx.findall(texte[server]))
         n_browser = sum(len(rx.findall(texte[p])) for p in browser)
+        if nur_browser and n_server == 0 and n_browser > 0:
+            for p in browser:
+                texte[p] = rx.sub(ersatz, texte[p])
+            continue
         if n_server == n_browser == 0:
             if pruef in texte[server] and any(pruef in texte[p] for p in browser):
                 continue  # schon übersetzt
