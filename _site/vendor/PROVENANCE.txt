@@ -167,3 +167,19 @@ book-theme.zip), die MIT verlangt den Vermerk bei der ausgelieferten Software, u
 Archiv selbst traegt keine Lizenzdatei. Der sichtbare Hinweis "Made with MyST" im Fuss der
 Seitenleiste ist keine Lizenzpflicht und durch einen leeren Bereich ersetzt
 (sidebar-footer.md); das Template sieht das ausdruecklich vor.
+
+
+Die Laufzeit thebe-core (2026-12-03)
+------------------------------------
+
+`thebe-core/` enthaelt die Lizenzdateien des npm-Pakets `thebe-core@0.5.0`
+(https://registry.npmjs.org/thebe-core/-/thebe-core-0.5.0.tgz, Repository
+executablebooks/thebe): `LICENSE` (Copyright Executable Books Project, BSD-3-Clause-Text) und
+die zwei von webpack erzeugten `thebe-core.min.js.LICENSE.txt` und
+`2817.thebe-core.min.js.LICENSE.txt` (Lizenzen der eingebundenen Fremdteile). Das mit dem
+Theme ausgelieferte `thebe-core.min.js` ist bytegleich mit `dist/lib/thebe-core.min.js` dieses
+Pakets (SHA-256 9644357c10234e70c4b4da0d7bf4c5fbe9971ccec455e351516ad7dc52b5bc66, geprueft
+2026-12-03). Das Bundle verweist in seiner ersten Zeile auf `thebe-core.min.js.LICENSE.txt`;
+die Datei lag im Theme-Archiv nicht bei und war live 404. Der pages-Job legt die beiden
+`.LICENSE.txt` neben die `.js`-Dateien und bricht ab, wenn das Bundle nicht mehr dieses ist.
+Die npm-Metadaten nennen MIT, der Text in `LICENSE` ist BSD-3-Clause; ausgeliefert wird der Text.
